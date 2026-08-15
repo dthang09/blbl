@@ -2,6 +2,7 @@ import os
 import shutil
 import sys
 import json
+from urllib.parse import urlparse, parse_qs
 import asyncio
 import subprocess
 from pathlib import Path
@@ -326,6 +327,11 @@ async def websocket_download(websocket: WebSocket):
             'file_access_retries': 30,
             'prefer_insecure': True,
             'continuedl': False,
+            'writesubtitles': True,
+            'writeautomaticsub': True,
+            'allsubtitles': True,
+            'embedsubtitles': True,
+            'audio_multistreams': True,
         }
         
         ffmpeg_path = find_ffmpeg_manually()
@@ -340,11 +346,28 @@ async def websocket_download(websocket: WebSocket):
             with yt_dlp.YoutubeDL(ydl_opts) as ydl:
                 info = ydl.extract_info(url, download=False)
                 
-                # If playlist (multi-part), take the first video metadata
+                # If playlist (multi-part), select the specific entry specified by the ?p= query parameter
                 if info.get('_type') == 'playlist' or 'entries' in info:
                     entries = list(info.get('entries', []))
-                    if entries and entries[0]:
-                        info = entries[0]
+                    if entries:
+                        # Parse the 'p' query parameter from the URL (e.g. ?p=2 is index 1)
+                        p_index = 0
+                        try:
+                            parsed_url = urlparse(url)
+                            query_params = parse_qs(parsed_url.query)
+                            p_val = query_params.get('p')
+                            if p_val:
+                                p_index = int(p_val[0]) - 1
+                                if p_index < 0:
+                                    p_index = 0
+                        except Exception:
+                            p_index = 0
+                            
+                        # Bounds check
+                        if p_index >= len(entries):
+                            p_index = 0
+                            
+                        info = entries[p_index]
                 
                 # Force HTTP URLs for Bilibili CDN to bypass TLS/Schannel bugs (like 80090301)
                 if 'formats' in info:
