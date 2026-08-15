@@ -1,0 +1,1347 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BiliDownloader - Tải Video Bilibili 1080p</title>
+    <!-- Google Fonts: Inter & Outfit -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --primary: #fb7299; /* Bilibili Pink */
+            --primary-hover: #ff85a7;
+            --primary-glow: rgba(251, 114, 153, 0.4);
+            
+            --secondary: #00aeec; /* Bilibili Blue */
+            --secondary-hover: #22befc;
+            --secondary-glow: rgba(0, 174, 236, 0.3);
+            
+            --bg-dark: #0e0d13;
+            --bg-card: rgba(20, 19, 29, 0.65);
+            --bg-glass: rgba(30, 29, 45, 0.45);
+            --border-glass: rgba(255, 255, 255, 0.08);
+            --border-focus: rgba(251, 114, 153, 0.6);
+            
+            --text-main: #f3f4f6;
+            --text-muted: #9ca3af;
+            --text-dim: #6b7280;
+            --success: #10b981;
+            --error: #ef4444;
+            --warning: #f59e0b;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(251, 114, 153, 0.15) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(0, 174, 236, 0.15) 0%, transparent 40%),
+                radial-gradient(circle at 50% 50%, rgba(15, 14, 23, 1) 0%, rgba(10, 9, 15, 1) 100%);
+            background-attachment: fixed;
+        }
+
+        /* Decorative animated gradient circle in background */
+        .bg-glow {
+            position: absolute;
+            width: 400px;
+            height: 400px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            filter: blur(150px);
+            opacity: 0.15;
+            pointer-events: none;
+            z-index: 0;
+            animation: floatGlow 15s ease-in-out infinite alternate;
+        }
+        
+        .bg-glow-1 { top: 15%; left: 10%; }
+        .bg-glow-2 { bottom: 15%; right: 10%; animation-delay: -7s; }
+
+        @keyframes floatGlow {
+            0% { transform: translate(0, 0) scale(1); }
+            100% { transform: translate(50px, 30px) scale(1.2); }
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 40px 20px;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Header Styling */
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+            animation: fadeInDown 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        header h1 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 2.8rem;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            background: linear-gradient(135deg, #fff 30%, var(--primary) 70%, var(--secondary) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+            display: inline-flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        header h1 i {
+            color: var(--primary);
+            filter: drop-shadow(0 0 10px var(--primary-glow));
+        }
+
+        header p {
+            color: var(--text-muted);
+            font-size: 1.1rem;
+            font-weight: 300;
+        }
+
+        /* Glass Card Component */
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-glass);
+            border-radius: 24px;
+            padding: 30px;
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+            margin-bottom: 30px;
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .card:hover {
+            border-color: rgba(255, 255, 255, 0.15);
+            box-shadow: 0 12px 40px 0 rgba(0, 0, 0, 0.5);
+        }
+
+        /* Input and Forms */
+        .form-group {
+            margin-bottom: 24px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 0.95rem;
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: var(--text-main);
+            letter-spacing: 0.2px;
+        }
+
+        .form-label i {
+            margin-right: 8px;
+            color: var(--secondary);
+        }
+
+        .input-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .input-icon {
+            position: absolute;
+            left: 18px;
+            color: var(--text-dim);
+            font-size: 1.1rem;
+            pointer-events: none;
+            transition: color 0.3s;
+        }
+
+        .input-control {
+            width: 100%;
+            padding: 16px 16px 16px 48px;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--border-glass);
+            border-radius: 14px;
+            color: var(--text-main);
+            font-size: 1rem;
+            outline: none;
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .input-control:focus {
+            border-color: var(--border-focus);
+            background: rgba(0, 0, 0, 0.45);
+            box-shadow: 0 0 15px var(--primary-glow);
+        }
+
+        .input-control:focus + .input-icon {
+            color: var(--primary);
+        }
+
+        /* Button design */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            background: linear-gradient(135deg, var(--primary), #e04a74);
+            color: white;
+            border: none;
+            border-radius: 14px;
+            padding: 16px 28px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            box-shadow: 0 4px 15px var(--primary-glow);
+            width: 100%;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px var(--primary-glow);
+            filter: brightness(1.05);
+        }
+
+        .btn:active {
+            transform: translateY(1px);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.08);
+            color: var(--text-main);
+            border: 1px solid var(--border-glass);
+            box-shadow: none;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.15);
+            border-color: rgba(255, 255, 255, 0.2);
+            box-shadow: none;
+            color: white;
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, var(--success), #059669);
+            box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3);
+        }
+        .btn-success:hover {
+            box-shadow: 0 8px 25px rgba(16, 185, 129, 0.5);
+        }
+
+        .btn-mini {
+            padding: 8px 14px;
+            font-size: 0.85rem;
+            border-radius: 8px;
+            width: auto;
+        }
+
+        /* Pill Tab Selector */
+        .pill-group {
+            display: flex;
+            gap: 10px;
+            background: rgba(0, 0, 0, 0.25);
+            padding: 6px;
+            border-radius: 14px;
+            border: 1px solid var(--border-glass);
+            margin-bottom: 16px;
+        }
+
+        .pill-item {
+            flex: 1;
+            text-align: center;
+            padding: 10px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: var(--text-muted);
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            user-select: none;
+        }
+
+        .pill-item.active {
+            background: var(--primary);
+            color: white;
+            box-shadow: 0 4px 12px var(--primary-glow);
+        }
+
+        /* Cookie guides and options */
+        .cookie-options-panel {
+            background: var(--bg-glass);
+            border-radius: 16px;
+            padding: 20px;
+            border: 1px solid var(--border-glass);
+            margin-bottom: 20px;
+            display: none;
+            animation: fadeIn 0.4s ease;
+        }
+
+        .cookie-options-panel.active {
+            display: block;
+        }
+
+        .guide-box {
+            background: rgba(251, 114, 153, 0.05);
+            border-left: 3px solid var(--primary);
+            padding: 12px 16px;
+            border-radius: 0 10px 10px 0;
+            font-size: 0.85rem;
+            line-height: 1.5;
+            color: var(--text-muted);
+            margin-top: 10px;
+        }
+
+        .guide-box strong {
+            color: var(--primary);
+        }
+
+        /* Select controls */
+        select.input-control {
+            appearance: none;
+            -webkit-appearance: none;
+            cursor: pointer;
+        }
+
+        .select-wrapper {
+            position: relative;
+        }
+
+        .select-wrapper::after {
+            content: "\f078";
+            font-family: "Font Awesome 6 Free";
+            font-weight: 900;
+            position: absolute;
+            right: 18px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            pointer-events: none;
+            font-size: 0.9rem;
+        }
+
+        /* Video Detail Card (Dynamic) */
+        .video-detail-card {
+            display: none;
+            animation: slideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .video-grid {
+            display: grid;
+            grid-template-columns: 240px 1fr;
+            gap: 24px;
+        }
+
+        @media (max-width: 600px) {
+            .video-grid {
+                grid-template-columns: 1fr;
+            }
+            .thumbnail-box {
+                height: 160px;
+            }
+        }
+
+        .thumbnail-box {
+            position: relative;
+            border-radius: 14px;
+            overflow: hidden;
+            border: 1px solid var(--border-glass);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.4);
+            aspect-ratio: 16 / 9;
+            background: #000;
+        }
+
+        .thumbnail-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.5s;
+        }
+
+        .thumbnail-box:hover .thumbnail-img {
+            transform: scale(1.08);
+        }
+
+        .duration-badge {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            background: rgba(0, 0, 0, 0.75);
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: white;
+            backdrop-filter: blur(4px);
+        }
+
+        .video-info-box {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .video-title {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.25rem;
+            font-weight: 700;
+            line-height: 1.4;
+            color: white;
+            margin-bottom: 8px;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .uploader-box {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 15px;
+        }
+
+        .uploader-avatar {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #fff;
+            object-fit: cover;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .uploader-name {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .download-settings {
+            border-top: 1px solid var(--border-glass);
+            padding-top: 15px;
+            margin-top: 10px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        @media (max-width: 500px) {
+            .download-settings {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Progress Card */
+        .progress-card {
+            display: none;
+            animation: slideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .progress-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .progress-title {
+            font-weight: 600;
+            color: white;
+        }
+
+        .progress-percent {
+            font-weight: 700;
+            color: var(--primary);
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.2rem;
+        }
+
+        .progress-bar-bg {
+            height: 12px;
+            background: rgba(0, 0, 0, 0.4);
+            border-radius: 6px;
+            overflow: hidden;
+            margin-bottom: 18px;
+            border: 1px solid var(--border-glass);
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            border-radius: 6px;
+            box-shadow: 0 0 10px var(--primary-glow);
+            transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .progress-bar-fill::after {
+            content: "";
+            position: absolute;
+            top: 0; left: 0; bottom: 0; right: 0;
+            background-image: linear-gradient(
+                -45deg, 
+                rgba(255, 255, 255, .15) 25%, 
+                transparent 25%, 
+                transparent 50%, 
+                rgba(255, 255, 255, .15) 50%, 
+                rgba(255, 255, 255, .15) 75%, 
+                transparent 75%, 
+                transparent
+            );
+            background-size: 40px 40px;
+            animation: progress-stripes 1.5s linear infinite;
+        }
+
+        @keyframes progress-stripes {
+            from { background-position: 40px 0; }
+            to { background-position: 0 0; }
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .stat-item {
+            background: rgba(0, 0, 0, 0.2);
+            padding: 10px;
+            border-radius: 10px;
+            border: 1px solid var(--border-glass);
+        }
+
+        .stat-val {
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: white;
+            font-family: 'Outfit', sans-serif;
+        }
+
+        .stat-lbl {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            margin-top: 4px;
+            letter-spacing: 0.5px;
+        }
+
+        /* Console Terminal box */
+        .console-box {
+            background: #050409;
+            border: 1px solid #1c1a26;
+            border-radius: 12px;
+            padding: 16px;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 0.8rem;
+            color: #a7a6ad;
+            height: 180px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            word-break: break-all;
+            margin-top: 15px;
+        }
+
+        .console-box::-webkit-scrollbar {
+            width: 8px;
+        }
+        .console-box::-webkit-scrollbar-track {
+            background: #050409;
+        }
+        .console-box::-webkit-scrollbar-thumb {
+            background: #252332;
+            border-radius: 4px;
+        }
+
+        .console-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            user-select: none;
+            padding-bottom: 8px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            margin-bottom: 10px;
+        }
+
+        .console-header h4 {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        /* History panel */
+        .history-card {
+            margin-top: 20px;
+        }
+
+        .history-title {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: white;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .history-title i {
+            color: var(--primary);
+        }
+
+        .history-list {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            max-height: 400px;
+            overflow-y: auto;
+            padding-right: 5px;
+        }
+        
+        .history-list::-webkit-scrollbar {
+            width: 6px;
+        }
+        .history-list::-webkit-scrollbar-thumb {
+            background: rgba(255,255,255,0.1);
+            border-radius: 3px;
+        }
+
+        .history-item {
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--border-glass);
+            border-radius: 16px;
+            padding: 15px;
+            display: grid;
+            grid-template-columns: 120px 1fr;
+            gap: 15px;
+            align-items: center;
+            transition: all 0.3s;
+        }
+
+        .history-item:hover {
+            border-color: rgba(255,255,255,0.15);
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .history-thumb {
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            object-fit: cover;
+            border-radius: 8px;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .history-info {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            justify-content: space-between;
+        }
+
+        .history-item-title {
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: white;
+            line-height: 1.3;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            margin-bottom: 6px;
+        }
+
+        .history-meta {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            display: flex;
+            gap: 12px;
+            margin-bottom: 8px;
+            flex-wrap: wrap;
+        }
+
+        .history-meta span {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .history-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .empty-history {
+            text-align: center;
+            padding: 40px 0;
+            color: var(--text-dim);
+            font-size: 0.95rem;
+        }
+
+        .empty-history i {
+            font-size: 2rem;
+            margin-bottom: 12px;
+            display: block;
+        }
+
+        /* Toast Notifications */
+        .toast-container {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .toast {
+            background: rgba(20, 19, 29, 0.9);
+            border: 1px solid var(--border-glass);
+            border-radius: 12px;
+            padding: 16px 20px;
+            color: white;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 300px;
+            max-width: 450px;
+            transform: translateX(120%);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            animation: toastIn 0.4s forwards;
+        }
+
+        @keyframes toastIn {
+            to { transform: translateX(0); }
+        }
+
+        .toast.hide {
+            animation: toastOut 0.4s forwards;
+        }
+
+        @keyframes toastOut {
+            to { transform: translateX(120%); opacity: 0; }
+        }
+
+        .toast-success { border-left: 4px solid var(--success); }
+        .toast-success i { color: var(--success); }
+        .toast-error { border-left: 4px solid var(--error); }
+        .toast-error i { color: var(--error); }
+        .toast-warning { border-left: 4px solid var(--warning); }
+        .toast-warning i { color: var(--warning); }
+
+        .toast-content {
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+
+        /* Spin Animation */
+        .fa-spin-custom {
+            animation: fa-spin 1s infinite linear;
+        }
+
+        /* Animations */
+        @keyframes fadeInDown {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-glow bg-glow-1"></div>
+    <div class="bg-glow bg-glow-2"></div>
+
+    <div class="container">
+        <!-- HEADER -->
+        <header>
+            <h1><i class="fa-brands fa-bilibili"></i> BiliDownloader</h1>
+            <p>Tải video Bilibili chất lượng 1080p, 1080p60 hoặc 4K</p>
+        </header>
+
+        <!-- INPUT CARD -->
+        <div class="card" id="input-card">
+            <!-- URL input -->
+            <div class="form-group">
+                <label class="form-label" for="video-url">
+                    <i class="fa-solid fa-link"></i>Đường dẫn video Bilibili
+                </label>
+                <div class="input-wrapper">
+                    <i class="fa-solid fa-video input-icon"></i>
+                    <input type="text" id="video-url" class="input-control" placeholder="Dán link video (ví dụ: https://www.bilibili.com/video/BV1...)" autocomplete="off">
+                </div>
+            </div>
+
+            <!-- Cookie selector Tabs -->
+            <div class="form-group">
+                <label class="form-label">
+                    <i class="fa-solid fa-shield-halved"></i>Độ phân giải & Xác thực tài khoản
+                </label>
+                <div class="pill-group">
+                    <div class="pill-item active" data-value="none">Không Đăng Nhập (360p-480p)</div>
+                    <div class="pill-item" data-value="browser">Lấy từ Trình duyệt</div>
+                    <div class="pill-item" data-value="sessdata">Nhập SESSDATA (1080p-4K)</div>
+                </div>
+            </div>
+
+            <!-- Panel: Browser select -->
+            <div class="cookie-options-panel" id="panel-browser">
+                <div class="form-group select-wrapper">
+                    <label class="form-label" for="browser-select">Chọn trình duyệt bạn đã đăng nhập Bilibili</label>
+                    <select id="browser-select" class="input-control" style="padding-left: 20px;">
+                        <option value="chrome">Google Chrome</option>
+                        <option value="coccoc">Cốc Cốc</option>
+                        <option value="edge">Microsoft Edge</option>
+                        <option value="firefox">Mozilla Firefox</option>
+                        <option value="brave">Brave Browser</option>
+                        <option value="opera">Opera</option>
+                    </select>
+                </div>
+                <div class="guide-box">
+                    <i class="fa-solid fa-circle-info"></i> Ứng dụng sẽ tự động trích xuất thông tin đăng nhập của bạn từ trình duyệt đã chọn. Hãy đảm bảo bạn đã <strong>đăng nhập tài khoản Bilibili</strong> trên trình duyệt này để tải được chất lượng HD 1080p.
+                </div>
+            </div>
+
+            <!-- Panel: SESSDATA cookie input -->
+            <div class="cookie-options-panel" id="panel-sessdata">
+                <div class="form-group">
+                    <label class="form-label" for="sessdata-input">Nhập giá trị cookie SESSDATA hoặc chuỗi Cookie đầy đủ</label>
+                    <div class="input-wrapper">
+                        <i class="fa-solid fa-key input-icon"></i>
+                        <input type="text" id="sessdata-input" class="input-control" placeholder="Ví dụ: 8a93cb7d%2C172023... hoặc cookie chuỗi">
+                    </div>
+                </div>
+                <div class="guide-box">
+                    <i class="fa-solid fa-circle-question"></i> Cách lấy <strong>SESSDATA</strong>: Truy cập Bilibili.com, nhấn <strong>F12</strong> → chọn thẻ <strong>Application</strong> (hoặc Storage) → <strong>Cookies</strong> → chọn <code>bilibili.com</code> → Sao chép giá trị của cookie tên là <code>SESSDATA</code> và dán vào đây.
+                </div>
+            </div>
+
+            <!-- Fetch Info Button -->
+            <button class="btn" id="btn-fetch">
+                <i class="fa-solid fa-magnifying-glass"></i> Lấy thông tin Video
+            </button>
+        </div>
+
+        <!-- VIDEO DETAIL CARD -->
+        <div class="card video-detail-card" id="detail-card">
+            <div class="video-grid">
+                <div class="thumbnail-box">
+                    <img id="vid-thumb" class="thumbnail-img" src="" alt="thumbnail">
+                    <span class="duration-badge" id="vid-duration">00:00</span>
+                </div>
+                <div class="video-info-box">
+                    <div>
+                        <h3 class="video-title" id="vid-title">Tiêu đề video Bilibili</h3>
+                        <div class="uploader-box">
+                            <img id="uploader-avatar" class="uploader-avatar" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23ccc'><circle cx='12' cy='12' r='12'/></svg>" alt="avatar">
+                            <span class="uploader-name" id="uploader-name">Tên Uploader</span>
+                        </div>
+                    </div>
+
+                    <div class="download-settings">
+                        <div class="form-group select-wrapper" style="margin-bottom: 0;">
+                            <label class="form-label" for="quality-select"><i class="fa-solid fa-sliders"></i>Độ phân giải</label>
+                            <select id="quality-select" class="input-control" style="padding: 12px 12px 12px 20px; font-size: 0.9rem;">
+                                <!-- Dynamic options -->
+                            </select>
+                        </div>
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <label class="form-label" for="path-input"><i class="fa-solid fa-folder-open"></i>Thư mục lưu</label>
+                            <input type="text" id="path-input" class="input-control" style="padding: 12px 12px 12px 18px; font-size: 0.9rem;" placeholder="Thư mục tải xuống">
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <button class="btn btn-success" id="btn-download" style="margin-top: 25px;">
+                <i class="fa-solid fa-download"></i> Bắt đầu tải video
+            </button>
+        </div>
+
+        <!-- DOWNLOAD PROGRESS CARD -->
+        <div class="card progress-card" id="progress-card">
+            <div class="progress-header">
+                <span class="progress-title" id="downloading-status-title">Đang tải video...</span>
+                <span class="progress-percent" id="progress-percent">0%</span>
+            </div>
+            
+            <div class="progress-bar-bg">
+                <div class="progress-bar-fill" id="progress-bar-fill"></div>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-item">
+                    <div class="stat-val" id="stat-speed">0 KB/s</div>
+                    <div class="stat-lbl">Tốc độ</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-val" id="stat-eta">00:00</div>
+                    <div class="stat-lbl">Còn lại (ETA)</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-val" id="stat-size">0 MB / 0 MB</div>
+                    <div class="stat-lbl">Đã tải / Tổng</div>
+                </div>
+            </div>
+
+            <!-- Console logs (collapsible) -->
+            <div class="console-header" onclick="toggleConsole()">
+                <h4><i class="fa-solid fa-terminal"></i> Nhật ký quá trình tải chi tiết (Console Log)</h4>
+                <i class="fa-solid fa-chevron-down" id="console-chevron" style="font-size: 0.85rem; color: var(--text-muted); transition: transform 0.3s;"></i>
+            </div>
+            <div class="console-box" id="console-box"></div>
+        </div>
+
+        <!-- HISTORY CARD -->
+        <div class="card history-card">
+            <div class="history-title">
+                <span><i class="fa-solid fa-history"></i> Lịch sử tải xuống</span>
+                <button class="btn btn-secondary btn-mini" onclick="clearHistory()" style="background: rgba(239, 68, 68, 0.15); border-color: rgba(239, 68, 68, 0.2); color: #ef4444;"><i class="fa-solid fa-trash"></i> Xóa hết</button>
+            </div>
+            <div class="history-list" id="history-list">
+                <!-- Dynamic Items -->
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICATIONS -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <script>
+        // DOM Elements
+        const btnFetch = document.getElementById('btn-fetch');
+        const btnDownload = document.getElementById('btn-download');
+        const videoUrlInput = document.getElementById('video-url');
+        const sessdataInput = document.getElementById('sessdata-input');
+        const browserSelect = document.getElementById('browser-select');
+        const pathInput = document.getElementById('path-input');
+        const qualitySelect = document.getElementById('quality-select');
+        
+        const detailCard = document.getElementById('detail-card');
+        const progressCard = document.getElementById('progress-card');
+        
+        const vidThumb = document.getElementById('vid-thumb');
+        const vidDuration = document.getElementById('vid-duration');
+        const vidTitle = document.getElementById('vid-title');
+        const uploaderName = document.getElementById('uploader-name');
+        const uploaderAvatar = document.getElementById('uploader-avatar');
+        
+        const progressBarFill = document.getElementById('progress-bar-fill');
+        const progressPercentText = document.getElementById('progress-percent');
+        const statSpeed = document.getElementById('stat-speed');
+        const statEta = document.getElementById('stat-eta');
+        const statSize = document.getElementById('stat-size');
+        const consoleBox = document.getElementById('console-box');
+        const consoleChevron = document.getElementById('console-chevron');
+        const downloadingStatusTitle = document.getElementById('downloading-status-title');
+        const historyList = document.getElementById('history-list');
+
+        // State variables
+        let selectedCookieOption = 'none';
+        let currentVideoMetadata = null;
+        let wsConnection = null;
+        let consoleCollapsed = false;
+
+        // On document load
+        document.addEventListener('DOMContentLoaded', () => {
+            // Load custom save path from localStorage
+            const savedPath = localStorage.getItem('bili_save_path');
+            if (savedPath) {
+                pathInput.value = savedPath;
+            } else {
+                pathInput.value = "{{ default_save_dir }}";
+            }
+
+            // Load cookies options from localStorage
+            const savedCookieOption = localStorage.getItem('bili_cookie_option');
+            if (savedCookieOption) {
+                setActiveCookieTab(savedCookieOption);
+            }
+
+            const savedBrowser = localStorage.getItem('bili_browser');
+            if (savedBrowser) browserSelect.value = savedBrowser;
+
+            const savedSessdata = localStorage.getItem('bili_sessdata');
+            if (savedSessdata) sessdataInput.value = savedSessdata;
+
+            // Load download history
+            renderHistory();
+        });
+
+        // Cookie Pills click handling
+        document.querySelectorAll('.pill-item').forEach(pill => {
+            pill.addEventListener('click', (e) => {
+                const val = e.target.getAttribute('data-value');
+                setActiveCookieTab(val);
+                localStorage.setItem('bili_cookie_option', val);
+            });
+        });
+
+        function setActiveCookieTab(val) {
+            selectedCookieOption = val;
+            document.querySelectorAll('.pill-item').forEach(p => p.classList.remove('active'));
+            document.querySelector(`.pill-item[data-value="${val}"]`).classList.add('active');
+
+            // Hide panels
+            document.getElementById('panel-browser').classList.remove('active');
+            document.getElementById('panel-sessdata').classList.remove('active');
+
+            if (val === 'browser') {
+                document.getElementById('panel-browser').classList.add('active');
+            } else if (val === 'sessdata') {
+                document.getElementById('panel-sessdata').classList.add('active');
+            }
+        }
+
+        // Save input values to localStorage on change
+        browserSelect.addEventListener('change', () => localStorage.setItem('bili_browser', browserSelect.value));
+        sessdataInput.addEventListener('input', () => localStorage.setItem('bili_sessdata', sessdataInput.value));
+        pathInput.addEventListener('input', () => localStorage.setItem('bili_save_path', pathInput.value));
+
+        // TOAST SYSTEM
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast toast-${type}`;
+            
+            let icon = 'fa-info-circle';
+            if (type === 'success') icon = 'fa-check-circle';
+            if (type === 'error') icon = 'fa-circle-xmark';
+            if (type === 'warning') icon = 'fa-triangle-exclamation';
+            
+            toast.innerHTML = `
+                <i class="fa-solid ${icon}"></i>
+                <div class="toast-content">${message}</div>
+            `;
+            
+            container.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.classList.add('hide');
+                setTimeout(() => toast.remove(), 400);
+            }, 4000);
+        }
+
+        // FETCH VIDEO INFO
+        btnFetch.addEventListener('click', async () => {
+            const url = videoUrlInput.value.trim();
+            if (!url) {
+                showToast('Vui lòng nhập đường dẫn video Bilibili', 'warning');
+                return;
+            }
+
+            btnFetch.disabled = true;
+            btnFetch.innerHTML = '<i class="fa-solid fa-spinner fa-spin-custom"></i> Đang lấy thông tin...';
+            detailCard.style.display = 'none';
+            progressCard.style.display = 'none';
+
+            try {
+                const response = await fetch('/api/info', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        url: url,
+                        cookie_option: selectedCookieOption,
+                        browser: browserSelect.value,
+                        sessdata: sessdataInput.value
+                    })
+                });
+
+                const data = await response.json();
+                
+                if (data.success) {
+                    currentVideoMetadata = data.metadata;
+                    
+                    // Populate UI
+                    vidTitle.textContent = currentVideoMetadata.title;
+                    vidThumb.src = currentVideoMetadata.thumbnail || 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 9" fill="%23222"><rect width="16" height="9"/></svg>';
+                    vidDuration.textContent = currentVideoMetadata.duration;
+                    uploaderName.textContent = currentVideoMetadata.uploader;
+                    if (currentVideoMetadata.uploader_avatar) {
+                        uploaderAvatar.src = currentVideoMetadata.uploader_avatar;
+                    } else {
+                        uploaderAvatar.src = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23ccc'><circle cx='12' cy='12' r='12'/></svg>";
+                    }
+                    
+                    // Quality Dropdown
+                    qualitySelect.innerHTML = '';
+                    currentVideoMetadata.formats.forEach(fmt => {
+                        const opt = document.createElement('option');
+                        opt.value = fmt.height;
+                        opt.textContent = fmt.label;
+                        qualitySelect.appendChild(opt);
+                    });
+                    
+                    // Show Detail Card
+                    detailCard.style.display = 'block';
+                    showToast('Đã tìm thấy thông tin video!', 'success');
+                } else {
+                    showToast(`Không lấy được thông tin video: ${data.message}`, 'error');
+                }
+            } catch (err) {
+                showToast(`Lỗi kết nối server: ${err.message}`, 'error');
+            } finally {
+                btnFetch.disabled = false;
+                btnFetch.innerHTML = '<i class="fa-solid fa-magnifying-glass"></i> Lấy thông tin Video';
+            }
+        });
+
+        // DOWNLOAD VIDEO
+        btnDownload.addEventListener('click', () => {
+            const url = videoUrlInput.value.trim();
+            const quality = qualitySelect.value;
+            const saveDir = pathInput.value.trim();
+
+            if (!url) return;
+
+            // Reset progress
+            progressBarFill.style.width = '0%';
+            progressPercentText.textContent = '0%';
+            statSpeed.textContent = '0 KB/s';
+            statEta.textContent = '00:00';
+            statSize.textContent = '0 MB / 0 MB';
+            consoleBox.textContent = '';
+            downloadingStatusTitle.textContent = 'Đang kết nối...';
+            
+            // Show Progress Card
+            progressCard.style.display = 'block';
+            btnDownload.disabled = true;
+            btnDownload.innerHTML = '<i class="fa-solid fa-spinner fa-spin-custom"></i> Đang tải xuống...';
+
+            // Establish WebSocket
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            const wsUrl = `${protocol}//${window.location.host}/ws/download`;
+            
+            wsConnection = new WebSocket(wsUrl);
+
+            wsConnection.onopen = () => {
+                downloadingStatusTitle.textContent = 'Bắt đầu chuẩn bị tải...';
+                // Send configuration
+                wsConnection.send(JSON.stringify({
+                    url: url,
+                    cookie_option: selectedCookieOption,
+                    browser: browserSelect.value,
+                    sessdata: sessdataInput.value,
+                    quality: quality,
+                    save_dir: saveDir
+                }));
+            };
+
+            wsConnection.onmessage = (event) => {
+                const data = JSON.parse(event.data);
+
+                if (data.status === 'log') {
+                    // Append console log
+                    appendConsole(data.message);
+                } 
+                else if (data.status === 'downloading') {
+                    downloadingStatusTitle.textContent = `Đang tải: ${data.filename}`;
+                    progressBarFill.style.width = `${data.percent}%`;
+                    progressPercentText.textContent = `${data.percent}%`;
+                    statSpeed.textContent = data.speed;
+                    statEta.textContent = data.eta;
+                    statSize.textContent = `${data.downloaded} / ${data.total}`;
+                } 
+                else if (data.status === 'merging') {
+                    downloadingStatusTitle.textContent = data.message;
+                    progressBarFill.style.width = '99%';
+                    progressPercentText.textContent = '99%';
+                } 
+                else if (data.status === 'success') {
+                    // Finished successfully
+                    downloadingStatusTitle.textContent = 'Hoàn thành!';
+                    progressBarFill.style.width = '100%';
+                    progressPercentText.textContent = '100%';
+                    
+                    showToast('Đã tải video thành công!', 'success');
+                    
+                    // Add to local history
+                    addToHistory({
+                        title: data.title,
+                        filepath: data.filepath,
+                        filename: data.filename,
+                        thumbnail: currentVideoMetadata.thumbnail,
+                        duration: currentVideoMetadata.duration,
+                        quality: qualitySelect.options[qualitySelect.selectedIndex].text,
+                        date: new Date().toLocaleDateString('vi-VN', {
+                            hour: '2-digit', minute: '2-digit',
+                            day: '2-digit', month: '2-digit', year: 'numeric'
+                        })
+                    });
+                    
+                    cleanupConnection();
+                } 
+                else if (data.status === 'error') {
+                    showToast(`Tải thất bại: ${data.message}`, 'error');
+                    downloadingStatusTitle.textContent = 'Có lỗi xảy ra!';
+                    appendConsole(`LỖI: ${data.message}`);
+                    cleanupConnection();
+                }
+            };
+
+            wsConnection.onerror = (err) => {
+                showToast(`Kết nối WebSocket gặp lỗi!`, 'error');
+                cleanupConnection();
+            };
+
+            wsConnection.onclose = () => {
+                if (btnDownload.disabled) {
+                    cleanupConnection();
+                }
+            };
+        });
+
+        function cleanupConnection() {
+            if (wsConnection) {
+                wsConnection.close();
+                wsConnection = null;
+            }
+            btnDownload.disabled = false;
+            btnDownload.innerHTML = '<i class="fa-solid fa-download"></i> Bắt đầu tải video';
+        }
+
+        // CONSOLE TERMINAL
+        function appendConsole(message) {
+            consoleBox.textContent += message + '\n';
+            // Auto scroll to bottom
+            consoleBox.scrollTop = consoleBox.scrollHeight;
+        }
+
+        function toggleConsole() {
+            consoleCollapsed = !consoleCollapsed;
+            if (consoleCollapsed) {
+                consoleBox.style.display = 'none';
+                consoleChevron.style.transform = 'rotate(-90deg)';
+            } else {
+                consoleBox.style.display = 'block';
+                consoleChevron.style.transform = 'rotate(0deg)';
+                consoleBox.scrollTop = consoleBox.scrollHeight;
+            }
+        }
+
+        // HISTORY MANAGEMENT
+        function addToHistory(item) {
+            let history = JSON.parse(localStorage.getItem('bili_history') || '[]');
+            // Prepend new item
+            history.unshift(item);
+            // Cap history at 50 items
+            if (history.length > 50) history.pop();
+            localStorage.setItem('bili_history', JSON.stringify(history));
+            renderHistory();
+        }
+
+        function renderHistory() {
+            const history = JSON.parse(localStorage.getItem('bili_history') || '[]');
+            historyList.innerHTML = '';
+
+            if (history.length === 0) {
+                historyList.innerHTML = `
+                    <div class="empty-history">
+                        <i class="fa-solid fa-folder-open"></i>
+                        Chưa có video nào được tải.
+                    </div>
+                `;
+                return;
+            }
+
+            history.forEach((item, index) => {
+                const itemDiv = document.createElement('div');
+                itemDiv.className = 'history-item';
+                
+                const thumbUrl = item.thumbnail || 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 9" fill="%23222"><rect width="16" height="9"/></svg>';
+                
+                itemDiv.innerHTML = `
+                    <img class="history-thumb" src="${thumbUrl}" alt="thumbnail">
+                    <div class="history-info">
+                        <div>
+                            <h4 class="history-item-title" title="${item.title}">${item.title}</h4>
+                            <div class="history-meta">
+                                <span><i class="fa-regular fa-clock"></i> ${item.duration}</span>
+                                <span><i class="fa-solid fa-display"></i> ${item.quality}</span>
+                                <span><i class="fa-regular fa-calendar-alt"></i> ${item.date}</span>
+                            </div>
+                        </div>
+                        <div class="history-actions">
+                            <button class="btn btn-secondary btn-mini" onclick="openFolder('${item.filepath.replace(/\\/g, '\\\\')}')">
+                                <i class="fa-regular fa-folder-open"></i> Mở thư mục
+                            </button>
+                            <button class="btn btn-mini btn-success" onclick="playVideo('${item.filepath.replace(/\\/g, '\\\\')}')">
+                                <i class="fa-regular fa-circle-play"></i> Xem video
+                            </button>
+                        </div>
+                    </div>
+                `;
+                
+                historyList.appendChild(itemDiv);
+            });
+        }
+
+        function clearHistory() {
+            if (confirm('Bạn có chắc chắn muốn xóa toàn bộ lịch sử tải xuống?')) {
+                localStorage.setItem('bili_history', '[]');
+                renderHistory();
+                showToast('Đã xóa toàn bộ lịch sử tải xuống.', 'info');
+            }
+        }
+
+        // ACTIONS ON VIDEO FILE
+        async function openFolder(filepath) {
+            try {
+                const response = await fetch('/api/open-folder', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ filepath: filepath, directory: pathInput.value.trim() })
+                });
+                const data = await response.json();
+                if (!data.success) {
+                    showToast(`Không thể mở thư mục: ${data.message}`, 'error');
+                }
+            } catch (err) {
+                showToast(`Lỗi kết nối: ${err.message}`, 'error');
+            }
+        }
+
+        async function playVideo(filepath) {
+            try {
+                const response = await fetch('/api/play-video', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ filepath: filepath })
+                });
+                const data = await response.json();
+                if (!data.success) {
+                    showToast(`Không thể phát video: ${data.message}`, 'error');
+                }
+            } catch (err) {
+                showToast(`Lỗi kết nối: ${err.message}`, 'error');
+            }
+        }
+    </script>
+</body>
+</html>
